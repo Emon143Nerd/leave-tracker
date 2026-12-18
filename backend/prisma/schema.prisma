@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  EMPLOYEE
+  MANAGER
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  UNPAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(EMPLOYEE)
+  department   String?
+  createdAt    DateTime @default(now())
+
+  // A user files many requests, and a manager reviews many.
+  // Two relations to the same model, so each needs a name.
+  leaveRequests  LeaveRequest[] @relation("Requester")
+  reviewedLeaves LeaveRequest[] @relation("Reviewer")
+}
+
+model LeaveRequest {
+  id         Int         @id @default(autoincrement())
+
+  employee   User        @relation("Requester", fields: [employeeId], references: [id])
+  employeeId Int
+
+  type       LeaveType
+  startDate  DateTime    @db.Date
+  endDate    DateTime    @db.Date
+  reason     String?
+  status     LeaveStatus @default(PENDING)
+
+  // Audit trail: who decided this, and when.
+  reviewedBy   User?     @relation("Reviewer", fields: [reviewedById], references: [id])
+  reviewedById Int?
+  reviewedAt   DateTime?
+
+  createdAt  DateTime    @default(now())
+
+  @@index([employeeId])
+  @@index([status])
+}
