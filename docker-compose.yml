@@ -7,6 +7,8 @@ services:
       POSTGRES_PASSWORD: leavepass
       POSTGRES_DB: leavedb
     ports:
+      # 5433 on the host because a local Postgres may already hold 5432.
+      # Inside the Docker network the port is still 5432.
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -15,6 +17,32 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  backend:
+    build: ./backend
+    container_name: leave-tracker-api
+    environment:
+      PORT: 4000
+      # Host "postgres" is the service name above. Docker's internal DNS
+      # resolves it to the database container.
+      DATABASE_URL: postgres://leaveuser:leavepass@postgres:5432/leavedb
+      JWT_SECRET: change-me-in-production
+      JWT_EXPIRES_IN: 1h
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        # Waits for the healthcheck to pass, not just for the container to
+        # exist. Without this the first migration races the database startup.
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: leave-tracker-web
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
 
 volumes:
   pgdata:
