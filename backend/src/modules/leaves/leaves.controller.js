@@ -1,0 +1,57 @@
+import * as leavesService from './leaves.service.js';
+import {
+  requireFields, parseId, parseEnum, parseDate,
+} from '../../lib/validate.js';
+
+const LEAVE_TYPES = ['ANNUAL', 'SICK', 'UNPAID'];
+const LEAVE_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'];
+
+export async function create(req, res) {
+  requireFields(req.body, ['type', 'startDate', 'endDate']);
+
+  const leave = await leavesService.createLeave(req.user.id, {
+    type: parseEnum(req.body.type, LEAVE_TYPES, 'type'),
+    startDate: parseDate(req.body.startDate, 'startDate'),
+    endDate: parseDate(req.body.endDate, 'endDate'),
+    reason: req.body.reason,
+  });
+
+  res.status(201).json(leave);
+}
+
+export async function list(req, res) {
+  // The employee a manager filters by comes from the query string;
+  // who the caller is comes from the token. Never the other way round.
+  const filters = {
+    status: req.query.status
+      ? parseEnum(req.query.status, LEAVE_STATUSES, 'status')
+      : undefined,
+    employeeId: req.query.employeeId
+      ? parseId(req.query.employeeId, 'employeeId')
+      : undefined,
+  };
+
+  const leaves = await leavesService.listLeaves(req.user, filters);
+  res.json(leaves);
+}
+
+export async function getOne(req, res) {
+  const leave = await leavesService.getLeaveForUser(
+    parseId(req.params.id), req.user
+  );
+  res.json(leave);
+}
+
+export async function review(req, res) {
+  requireFields(req.body, ['status']);
+
+  // Only these two are a decision. PENDING is the starting state, not
+  // something a manager can set.
+  const status = parseEnum(req.body.status, ['APPROVED', 'REJECTED'], 'status');
+
+  const leave = await leavesService.reviewLeave(
+    parseId(req.params.id), req.user.id, status
+  );
+
+  res.json(leave);
+}
