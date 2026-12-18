@@ -72,7 +72,7 @@ export async function getLeaveForUser(leaveId, user) {
   return leave;
 }
 
-export async function reviewLeave(leaveId, reviewerId, status) {
+export async function reviewLeave(leaveId, reviewerId, status, note) {
   const leave = await prisma.leaveRequest.findUnique({ where: { id: leaveId } });
 
   if (!leave) throw new AppError(404, 'Leave request not found');
@@ -87,12 +87,20 @@ export async function reviewLeave(leaveId, reviewerId, status) {
     throw new AppError(403, 'You cannot review your own leave request');
   }
 
+  // A business rule, so it lives here rather than in the controller:
+  // an employee who is turned down is owed a reason. Approvals may
+  // carry a note but do not need one.
+  if (status === 'REJECTED' && !note) {
+    throw new AppError(400, 'A note is required when rejecting a request');
+  }
+
   return prisma.leaveRequest.update({
     where: { id: leaveId },
     data: {
       status,
       reviewedById: reviewerId,
       reviewedAt: new Date(),
+      reviewNote: note || null,
     },
     include: LEAVE_INCLUDE,
   });

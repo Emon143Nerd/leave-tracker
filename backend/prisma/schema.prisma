@@ -55,6 +55,7 @@ model LeaveRequest {
   reviewedBy   User?     @relation("Reviewer", fields: [reviewedById], references: [id])
   reviewedById Int?
   reviewedAt   DateTime?
+  reviewNote   String?
 
   createdAt  DateTime    @default(now())
 

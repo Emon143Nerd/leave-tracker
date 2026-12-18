@@ -1,4 +1,5 @@
 import * as leavesService from './leaves.service.js';
+import { AppError } from '../../lib/errors.js';
 import {
   requireFields, parseId, parseEnum, parseDate,
 } from '../../lib/validate.js';
@@ -49,8 +50,16 @@ export async function review(req, res) {
   // something a manager can set.
   const status = parseEnum(req.body.status, ['APPROVED', 'REJECTED'], 'status');
 
+  // Input shape is the controller's job: trim, and cap the length so a
+  // client cannot store an arbitrarily large string. Whether a note is
+  // *required* is a business rule, decided in the service.
+  const note = typeof req.body.note === 'string' ? req.body.note.trim() : '';
+  if (note.length > 500) {
+    throw new AppError(400, 'note must be 500 characters or fewer');
+  }
+
   const leave = await leavesService.reviewLeave(
-    parseId(req.params.id), req.user.id, status
+    parseId(req.params.id), req.user.id, status, note
   );
 
   res.json(leave);

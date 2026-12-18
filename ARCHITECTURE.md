@@ -80,7 +80,7 @@ LeaveRequest
   startDate, endDate        (DATE)
   reason?
   status: PENDING | APPROVED | REJECTED
-  reviewedById → User?, reviewedAt?
+  reviewedById → User?, reviewedAt?, reviewNote?
   createdAt
 ```
 
@@ -98,6 +98,15 @@ company the decision still stands, it simply no longer names a person.
 `WHERE` clauses the application actually issues — employees list their own
 requests by `employeeId`, managers filter by `status`. `email` is unique,
 which also gives it an index, used on every login.
+
+**Review note, added as a second migration.** `reviewNote` arrived after
+the initial schema, as its own migration rather than an edit to the first
+one. Migrations are an append-only history: once applied to a database,
+an existing migration must never change, or databases that already ran it
+would diverge from fresh ones. The column is nullable so the migration is
+safe on a table that already has rows. Rejections require a note — an
+employee turned down is owed a reason — and that rule lives in the
+service, while trimming and the 500-character cap live in the controller.
 
 **Passwords.** Stored as bcrypt hashes with a cost factor of 10. bcrypt is
 deliberately slow and salts each hash, so two users with the same password
@@ -245,7 +254,7 @@ One related detail: requesting another employee's leave by id returns
 
 | Status | Meaning here |
 |---|---|
-| 400 | Malformed input — missing field, bad date format, unknown enum value |
+| 400 | Malformed input — missing field, bad date format, unknown enum value, or a rejection without a note |
 | 401 | No token, malformed token, expired token, or wrong credentials |
 | 403 | Authenticated but not permitted — employee attempting a review |
 | 404 | Does not exist, **or exists but is not yours** |

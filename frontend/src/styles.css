@@ -122,3 +122,6 @@ button.ghost { background: #fff; color: var(--muted); border-color: var(--line);
   font-size: 13px;
   margin: 10px 0 0;
 }
+
+.note-input { font-size: 13px; padding: 6px 8px; min-width: 170px; }
+.actions { align-items: center; }

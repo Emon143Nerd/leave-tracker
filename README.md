@@ -30,6 +30,7 @@ and the web client, with the schema migrated and demo accounts seeded.
 - Managers see every request, filter by status, and approve or reject
 - Overlapping requests for the same employee are rejected
 - A decided request cannot be decided again
+- Managers can attach a note to a decision; **a rejection requires one**
 - Managers can add employees
 - Full audit trail: who reviewed each request, and when
 

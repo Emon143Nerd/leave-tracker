@@ -24,10 +24,10 @@ export default function AllLeaves() {
   // dependency array. That is the whole filter mechanism.
   useEffect(() => { load(status); }, [status]);
 
-  async function handleReview(id, decision) {
+  async function handleReview(id, decision, note) {
     setError('');
     try {
-      await api.patch(`/leaves/${id}/status`, { status: decision });
+      await api.patch(`/leaves/${id}/status`, { status: decision, note });
       await load();
     } catch (err) {
       // e.g. 409 if someone else decided it first - the server is the
