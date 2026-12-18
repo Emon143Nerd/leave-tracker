@@ -9,11 +9,19 @@ router.use(authenticate);
 
 router.post('/', controller.create);
 router.get('/', controller.list);
-router.get('/:id', controller.getOne);
 
-// The status is a sub-resource of the request, which is why the route
-// is /:id/status and the verb is PATCH: one field changes, not the whole
-// record. A plain PATCH /:id would imply the body can edit anything.
+// Must be declared before '/:id'. Express matches routes in order, and
+// '/:id' would otherwise capture "summary" as an id and fail with a 400.
+router.get('/summary', controller.summary);
+
+router.get('/:id', controller.getOne);
+router.patch('/:id', controller.update);      // edit own pending request
+router.delete('/:id', controller.withdraw);   // withdraw own pending request
+
+// Deciding is kept apart from editing. PATCH /:id is the owner changing
+// their own pending request; PATCH /:id/status is a manager's decision.
+// Different people with different rules get different routes, so neither
+// endpoint can be used to do the other's job.
 router.patch('/:id/status', authorize('MANAGER'), controller.review);
 
 export default router;

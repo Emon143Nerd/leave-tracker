@@ -6,7 +6,7 @@ function formatDate(value) {
   return value.slice(0, 10);
 }
 
-export default function LeaveTable({ leaves, showEmployee = false, onReview = null }) {
+export default function LeaveTable({ leaves, showEmployee = false, onReview = null, onWithdraw = null }) {
   // One draft note per pending row, keyed by request id, so typing in
   // one row never touches another.
   const [drafts, setDrafts] = useState({});
@@ -31,7 +31,7 @@ export default function LeaveTable({ leaves, showEmployee = false, onReview = nu
           <th>Status</th>
           <th>Reviewed by</th>
           <th>Note</th>
-          {onReview && <th>Action</th>}
+          {(onReview || onWithdraw) && <th>Action</th>}
         </tr>
       </thead>
       <tbody>
@@ -68,6 +68,15 @@ export default function LeaveTable({ leaves, showEmployee = false, onReview = nu
                       Reject
                     </button>
                   </>
+                ) : (
+                  <span className="muted">-</span>
+                )}
+              </td>
+            )}
+            {onWithdraw && (
+              <td className="actions">
+                {leave.status === 'PENDING' ? (
+                  <button className="ghost" onClick={() => onWithdraw(leave.id)}>Withdraw</button>
                 ) : (
                   <span className="muted">-</span>
                 )}

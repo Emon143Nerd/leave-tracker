@@ -11,5 +11,7 @@ router.use(authenticate);
 
 router.get('/', controller.list);
 router.post('/', authorize('MANAGER'), controller.create);
+router.patch('/:id', authorize('MANAGER'), controller.update);
+router.delete('/:id', authorize('MANAGER'), controller.remove);
 
 export default router;

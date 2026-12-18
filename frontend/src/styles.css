@@ -125,3 +125,25 @@ button.ghost { background: #fff; color: var(--muted); border-color: var(--line);
 
 .note-input { font-size: 13px; padding: 6px 8px; min-width: 170px; }
 .actions { align-items: center; }
+
+/* Dashboard summary */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+.stat {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 4px solid var(--line);
+}
+.stat-value { font-size: 26px; font-weight: 650; }
+.stat-label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.stat.pending  { border-left-color: #e0a800; }
+.stat.approved { border-left-color: #1f9d55; }
+.stat.rejected { border-left-color: #d64545; }
+.stat.total    { border-left-color: var(--accent); }
+
+button.danger { color: #b42318; border-color: #f2c4c0; }
+.table td input, .table td select { font-size: 13px; padding: 5px 8px; }

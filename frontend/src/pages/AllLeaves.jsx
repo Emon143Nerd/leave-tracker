@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import LeaveTable from '../components/LeaveTable.jsx';
+import SummaryCards from '../components/SummaryCards.jsx';
 
 export default function AllLeaves() {
   const [leaves, setLeaves] = useState([]);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   async function load(nextStatus = status) {
     setLoading(true);
     try {
       const query = nextStatus ? `?status=${nextStatus}` : '';
       setLeaves(await api.get(`/leaves${query}`));
+      setRefreshKey((k) => k + 1);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -37,6 +40,8 @@ export default function AllLeaves() {
   }
 
   return (
+    <>
+    <SummaryCards refreshKey={refreshKey} />
     <div className="card">
       <div className="card-head">
         <h2>All requests</h2>
@@ -56,5 +61,6 @@ export default function AllLeaves() {
         ? <p className="muted">Loading...</p>
         : <LeaveTable leaves={leaves} showEmployee onReview={handleReview} />}
     </div>
+    </>
   );
 }

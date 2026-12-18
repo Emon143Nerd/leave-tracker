@@ -39,3 +39,38 @@ export async function createEmployee({ name, email, password, role, department }
     throw err;
   }
 }
+
+export async function updateEmployee(id, changes) {
+  try {
+    return await prisma.user.update({
+      where: { id },
+      data: changes,
+      select: PUBLIC_FIELDS,
+    });
+  } catch (err) {
+    // P2025: the row to update does not exist.
+    if (err.code === 'P2025') throw new AppError(404, 'Employee not found');
+    throw err;
+  }
+}
+
+export async function deleteEmployee(id, actingUserId) {
+  if (id === actingUserId) {
+    throw new AppError(400, 'You cannot delete your own account');
+  }
+
+  try {
+    await prisma.user.delete({ where: { id } });
+  } catch (err) {
+    if (err.code === 'P2025') throw new AppError(404, 'Employee not found');
+
+    // P2003: foreign-key violation. LeaveRequest.employeeId is
+    // ON DELETE RESTRICT, so Postgres refuses to delete someone who has
+    // leave history - the requests would lose their owner. The database
+    // enforces the rule; this only turns it into a readable 409.
+    if (err.code === 'P2003') {
+      throw new AppError(409, 'This employee has leave history and cannot be deleted');
+    }
+    throw err;
+  }
+}

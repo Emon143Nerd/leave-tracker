@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import LeaveTable from '../components/LeaveTable.jsx';
+import SummaryCards from '../components/SummaryCards.jsx';
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -11,12 +12,14 @@ export default function MyLeaves() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   async function load() {
     try {
       // The API returns only this user's rows - the role in the token
       // decides that, so the frontend sends no filter at all.
       setLeaves(await api.get('/leaves'));
+      setRefreshKey((k) => k + 1);   // tell the summary cards to refetch
     } catch (err) {
       setError(err.message);
     } finally {
@@ -43,8 +46,21 @@ export default function MyLeaves() {
     }
   }
 
+  async function handleWithdraw(id) {
+    if (!window.confirm('Withdraw this request?')) return;
+    setError('');
+    try {
+      await api.delete(`/leaves/${id}`);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <>
+      <SummaryCards refreshKey={refreshKey} />
+
       <div className="card">
         <h2>Request leave</h2>
         <form className="row-form" onSubmit={handleSubmit}>
@@ -82,7 +98,7 @@ export default function MyLeaves() {
 
       <div className="card">
         <h2>My requests</h2>
-        {loading ? <p className="muted">Loading...</p> : <LeaveTable leaves={leaves} />}
+        {loading ? <p className="muted">Loading...</p> : <LeaveTable leaves={leaves} onWithdraw={handleWithdraw} />}
       </div>
     </>
   );

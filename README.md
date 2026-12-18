@@ -31,7 +31,9 @@ and the web client, with the schema migrated and demo accounts seeded.
 - Overlapping requests for the same employee are rejected
 - A decided request cannot be decided again
 - Managers can attach a note to a decision; **a rejection requires one**
-- Managers can add employees
+- Employees can edit or withdraw their own request **while it is still pending**
+- Managers can add, edit and delete employees — deletion is refused for anyone with leave history
+- Dashboard cards on both views: pending / approved / rejected / total, scoped to the viewer's role
 - Full audit trail: who reviewed each request, and when
 
 ---
@@ -92,10 +94,15 @@ requires an `Authorization: Bearer <token>` header.
 | GET | `/auth/me` | any signed-in user | The current user |
 | GET | `/employees` | any signed-in user | List employees |
 | POST | `/employees` | manager | Create an employee |
+| PATCH | `/employees/:id` | manager | Update name, department or role |
+| DELETE | `/employees/:id` | manager | Delete (refused if they have leave history) |
 | POST | `/leaves` | any signed-in user | File a leave request |
 | GET | `/leaves` | any signed-in user | **Employee: own requests. Manager: all** |
+| GET | `/leaves/summary` | any signed-in user | Counts by status — own for employees, all for managers |
 | GET | `/leaves/:id` | owner or manager | A single request |
-| PATCH | `/leaves/:id/status` | manager | Approve or reject |
+| PATCH | `/leaves/:id` | owner | Edit a pending request |
+| DELETE | `/leaves/:id` | owner | Withdraw a pending request |
+| PATCH | `/leaves/:id/status` | manager | Approve or reject, with an optional note (required to reject) |
 | GET | `/health` | public | Liveness check |
 
 `GET /leaves` accepts optional `?status=` and, for managers, `?employeeId=`.

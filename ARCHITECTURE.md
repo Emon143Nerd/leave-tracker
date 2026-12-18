@@ -149,6 +149,43 @@ plain arguments and returns plain data.
 - **`middleware/errorHandler.js`** — the single place that turns an error
   into a response.
 
+### CRUD coverage and the rules behind it
+
+| Resource | Create | Read | Update | Delete |
+|---|---|---|---|---|
+| Employee | manager | any signed-in user | manager: name, department, role | manager, only without leave history |
+| Leave request | owner | owner, or any manager | owner while pending; manager decides via `/status` | owner withdraws while pending |
+
+- **Editing and deciding are separate routes.** `PATCH /leaves/:id` lets an
+  owner change their own pending request; `PATCH /leaves/:id/status` is a
+  manager's decision. Different people with different rules get different
+  endpoints, so neither can be used to do the other's job — the edit
+  endpoint does not accept `status` at all.
+- **Once decided, a request is frozen.** Edit and withdraw share a
+  `findOwnPending` helper that refuses anything not `PENDING` with a 409.
+  Changing a decided request would rewrite what the manager actually
+  approved.
+- **An edit re-runs the overlap check excluding itself.** Otherwise moving
+  your own request by a day would collide with the request being moved.
+- **Deleting an employee with history is refused by the database.**
+  `employeeId` is `ON DELETE RESTRICT`, so Postgres raises a foreign-key
+  violation, which Prisma reports as `P2003` and the service turns into a
+  409. The application does not re-check this itself — the constraint is
+  the rule.
+- **A manager cannot delete themselves or change their own role**, which
+  stops the last manager locking everyone out of approvals.
+
+### Dashboard
+
+`GET /leaves/summary` uses Prisma's `groupBy`, which runs as a single SQL
+`GROUP BY status`. Postgres does the counting instead of every row being
+sent to Node and counted there. Statuses with no rows are absent from a
+`GROUP BY` result, so the service starts each count at zero.
+
+The route is declared **before** `/:id` in the router. Express tries routes
+in registration order, and `/:id` would otherwise capture the word
+`summary` as an id and reject it with a 400.
+
 ### Frontend
 
 - **`api.js`** — one `fetch` wrapper. Attaches the bearer token, unwraps
@@ -157,6 +194,9 @@ plain arguments and returns plain data.
 - **`auth.jsx`** — React context holding the current user, read by the
   navigation, the route guards and the pages.
 - **`App.jsx`** — routes plus a `Protected` wrapper.
+- **`SummaryCards.jsx`** — the dashboard counts. Takes a `refreshKey` prop;
+  the parent bumps it after any change, which re-runs the component's
+  effect and refetches.
 
 ---
 

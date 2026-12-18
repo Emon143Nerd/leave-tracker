@@ -64,3 +64,38 @@ export async function review(req, res) {
 
   res.json(leave);
 }
+
+export async function summary(req, res) {
+  res.json(await leavesService.summarize(req.user));
+}
+
+export async function update(req, res) {
+  const changes = {};
+
+  if (req.body.type !== undefined) {
+    changes.type = parseEnum(req.body.type, LEAVE_TYPES, 'type');
+  }
+  if (req.body.startDate !== undefined) {
+    changes.startDate = parseDate(req.body.startDate, 'startDate');
+  }
+  if (req.body.endDate !== undefined) {
+    changes.endDate = parseDate(req.body.endDate, 'endDate');
+  }
+  if (req.body.reason !== undefined) {
+    changes.reason = String(req.body.reason ?? '').trim() || null;
+  }
+
+  // status is deliberately not accepted here. Deciding a request goes
+  // through PATCH /:id/status, which only a manager can reach.
+  if (!Object.keys(changes).length) {
+    throw new AppError(400, 'Nothing to update: send type, startDate, endDate or reason');
+  }
+
+  const leave = await leavesService.updateLeave(parseId(req.params.id), req.user, changes);
+  res.json(leave);
+}
+
+export async function withdraw(req, res) {
+  await leavesService.withdrawLeave(parseId(req.params.id), req.user);
+  res.status(204).end();
+}
