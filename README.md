@@ -105,7 +105,7 @@ requires an `Authorization: Bearer <token>` header.
 | PATCH | `/leaves/:id/status` | manager | Approve or reject, with an optional note (required to reject) |
 | GET | `/health` | public | Liveness check |
 
-`GET /leaves` accepts optional `?status=` and, for managers, `?employeeId=`.
+`GET /leaves` accepts an optional `?status=`. Both `GET /leaves` and `GET /leaves/summary` accept `?employeeId=` — a manager uses it to narrow to one person (the *My leaves* page passes the caller's own id); an employee is always pinned to their own rows, whatever they send.
 
 ### Example
 

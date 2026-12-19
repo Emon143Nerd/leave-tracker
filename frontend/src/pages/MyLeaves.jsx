@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import LeaveTable from '../components/LeaveTable.jsx';
 import SummaryCards from '../components/SummaryCards.jsx';
+import { useAuth } from '../auth.jsx';
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
 export default function MyLeaves() {
+  const { user } = useAuth();
   const [leaves, setLeaves] = useState([]);
   const [form, setForm] = useState({
     type: 'ANNUAL', startDate: TODAY, endDate: TODAY, reason: '',
@@ -16,9 +18,11 @@ export default function MyLeaves() {
 
   async function load() {
     try {
-      // The API returns only this user's rows - the role in the token
-      // decides that, so the frontend sends no filter at all.
-      setLeaves(await api.get('/leaves'));
+      // This page is always "mine", so it asks for the caller's own rows
+      // explicitly. Without the filter a manager would get everyone's
+      // requests, because the API scopes by role. An employee's filter is
+      // pinned to their own id on the server anyway, so this cannot widen it.
+      setLeaves(await api.get(`/leaves?employeeId=${user.id}`));
       setRefreshKey((k) => k + 1);   // tell the summary cards to refetch
     } catch (err) {
       setError(err.message);
@@ -59,7 +63,7 @@ export default function MyLeaves() {
 
   return (
     <>
-      <SummaryCards refreshKey={refreshKey} />
+      <SummaryCards refreshKey={refreshKey} employeeId={user.id} />
 
       <div className="card">
         <h2>Request leave</h2>

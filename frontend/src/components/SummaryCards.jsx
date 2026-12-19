@@ -9,14 +9,16 @@ const CARDS = [
 ];
 
 // The numbers come from GET /leaves/summary, which is scoped by role on
-// the server: an employee sees their own counts, a manager sees everyone's.
+// the server: an employee sees their own counts, a manager sees everyone's
+// unless employeeId narrows it to one person.
 // refreshKey changes whenever the parent changes data, which re-runs the effect.
-export default function SummaryCards({ refreshKey }) {
+export default function SummaryCards({ refreshKey, employeeId = null }) {
   const [counts, setCounts] = useState(null);
 
   useEffect(() => {
-    api.get('/leaves/summary').then(setCounts).catch(() => setCounts(null));
-  }, [refreshKey]);
+    const query = employeeId ? `?employeeId=${employeeId}` : '';
+    api.get(`/leaves/summary${query}`).then(setCounts).catch(() => setCounts(null));
+  }, [refreshKey, employeeId]);
 
   if (!counts) return null;
 

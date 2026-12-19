@@ -66,7 +66,11 @@ export async function review(req, res) {
 }
 
 export async function summary(req, res) {
-  res.json(await leavesService.summarize(req.user));
+  const employeeId = req.query.employeeId
+    ? parseId(req.query.employeeId, 'employeeId')
+    : undefined;
+
+  res.json(await leavesService.summarize(req.user, { employeeId }));
 }
 
 export async function update(req, res) {

@@ -89,8 +89,16 @@ export async function withdrawLeave(leaveId, user) {
 
 // Dashboard counts. groupBy runs as a single SQL GROUP BY, so Postgres
 // does the counting instead of shipping every row to Node to count there.
-export async function summarize(user) {
-  const where = user.role === 'EMPLOYEE' ? { employeeId: user.id } : {};
+// Same scoping rule as listLeaves: an employee is always pinned to their
+// own rows; a manager sees everyone unless they ask for one employee.
+export async function summarize(user, { employeeId } = {}) {
+  const where = {};
+
+  if (user.role === 'EMPLOYEE') {
+    where.employeeId = user.id;
+  } else if (employeeId) {
+    where.employeeId = employeeId;
+  }
 
   const groups = await prisma.leaveRequest.groupBy({
     by: ['status'],
